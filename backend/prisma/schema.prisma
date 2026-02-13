@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      String   @default("Customer") // "Admin" or "Customer"
+  plan      String   @default("Free")     // "Free", "Pro", "Enterprise"
+  createdAt DateTime @default(now())
+
+  apiKeys      ApiKey[]
+  domains      Domain[]
+  gateways     Gateway[]
+  suppressions Suppression[]
+  logs         Log[]
+}
+
+model ApiKey {
+  id        String    @id @default(uuid())
+  key       String    @unique
+  name      String?
+  lastUsed  DateTime?
+  createdAt DateTime  @default(now())
+  
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+}
+
+model Domain {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  status    String   @default("Pending") // "Pending", "Verified", "Failed"
+  dkim      Boolean  @default(false)
+  spf       Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Gateway {
+  id        String   @id @default(uuid())
+  name      String
+  host      String
+  port      Int
+  username  String
+  pass      String
+  headers   String?  // JSON string for custom headers
+  status    String   @default("Active") // "Active", "Inactive"
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Suppression {
+  id        String   @id @default(uuid())
+  email     String
+  reason    String
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Log {
+  id        String   @id @default(uuid())
+  recipient String
+  subject   String
+  status    String   // "Delivered", "Bounced", "Queued"
+  gatewayId String?
+  timestamp DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+}
